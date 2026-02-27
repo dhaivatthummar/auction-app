@@ -30,12 +30,8 @@ const MIN_FEMALE = 2;
 const getBidIncrement = (currentBid) => {
   if (currentBid < 30000) {
     return 2000; // ₹2,000 increment for bids below ₹30,000
-  } else if (currentBid < 50000) {
-    return 5000; // ₹5,000 increment for bids ₹30,000 - ₹50,000
-  } else if (currentBid < 75000) {
-    return 10000; // ₹10,000 increment for bids ₹50,000 - ₹75,000
   } else {
-    return 15000; // ₹15,000 increment for bids above ₹75,000
+    return 5000; // ₹5,000 increment for bids ₹30,000 and above
   }
 };
 
