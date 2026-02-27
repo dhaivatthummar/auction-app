@@ -1,0 +1,114 @@
+.setup-wizard {
+  min-height: 100vh;
+  background: #1a1a2e;
+  color: white;
+  padding: 32px 20px;
+}
+
+.setup-container {
+  max-width: 800px;
+  margin: 0 auto;
+  background: #16213e;
+  padding: 32px;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.setup-container h1 {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.demo-data-section {
+  margin-bottom: 24px;
+  padding: 20px;
+  background: #1a1a2e;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.demo-data-section .btn {
+  width: 100%;
+  max-width: 400px;
+}
+
+.setup-progress {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 32px;
+  gap: 8px;
+}
+
+.setup-progress .step {
+  flex: 1;
+  padding: 12px;
+  background: #1a1a2e;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 14px;
+  opacity: 0.5;
+  transition: all 0.3s ease;
+}
+
+.setup-progress .step.active {
+  opacity: 1;
+  background: #667eea;
+}
+
+.setup-step {
+  margin-bottom: 32px;
+}
+
+.setup-step h2 {
+  margin-bottom: 24px;
+  color: #667eea;
+}
+
+.setup-step form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.teams-list,
+.players-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.players-list.scrollable {
+  max-height: 400px;
+}
+
+.team-item,
+.player-item {
+  padding: 12px;
+  background: #1a1a2e;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.setup-navigation {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.setup-navigation .btn {
+  flex: 1;
+}
+
+@media (max-width: 768px) {
+  .setup-progress {
+    flex-direction: column;
+  }
+  
+  .setup-progress .step {
+    font-size: 12px;
+  }
+}

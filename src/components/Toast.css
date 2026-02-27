@@ -1,0 +1,71 @@
+.toast {
+  position: fixed;
+  top: 100px;
+  right: 20px;
+  background: #16213e;
+  color: white;
+  padding: 20px 24px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  z-index: 10000;
+  animation: slideInRight 0.4s ease, fadeOut 0.4s ease 4.6s;
+  min-width: 300px;
+  max-width: 500px;
+  border-left: 4px solid;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(400px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.toast-sold {
+  border-left-color: #28a745;
+  background: linear-gradient(135deg, #1a4d2e 0%, #16213e 100%);
+}
+
+.toast-unsold {
+  border-left-color: #ffc107;
+  background: linear-gradient(135deg, #4d3a1a 0%, #16213e 100%);
+}
+
+.toast-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toast-icon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.toast-message {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+  .toast {
+    top: 80px;
+    right: 10px;
+    left: 10px;
+    min-width: auto;
+  }
+}

@@ -1,0 +1,175 @@
+.auction-dashboard {
+  min-height: 100vh;
+  background: #1a1a2e;
+  color: white;
+}
+
+.dashboard-header {
+  background: #16213e;
+  padding: 20px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-left h1 {
+  font-size: 28px;
+}
+
+.mode-badge {
+  background: #667eea;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+}
+
+.header-right {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.unsold-count {
+  background: #dc3545;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+.unsold-history-count {
+  background: #ffc107;
+  color: #000;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+.teams-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+  padding: 32px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.history-panel {
+  background: #16213e;
+  margin: 24px 32px;
+  padding: 24px;
+  border-radius: 12px;
+}
+
+.history-panel h3 {
+  margin-bottom: 16px;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.history-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  background: #1a1a2e;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.history-item .price {
+  margin-left: auto;
+  color: #28a745;
+  font-weight: 600;
+}
+
+.setup-message {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  text-align: center;
+  padding: 20px;
+}
+
+.setup-message h2 {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 768px) {
+  .teams-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .dashboard-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .header-right {
+    justify-content: center;
+  }
+
+  .add-player-modal {
+    width: 90%;
+  }
+}
+
+.add-player-modal {
+  background: #16213e;
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 500px;
+  width: 90%;
+  color: white;
+  animation: slideUp 0.3s ease;
+}
+
+.add-player-modal h2 {
+  margin-bottom: 24px;
+  font-size: 24px;
+}
+
+.add-player-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.modal-buttons button {
+  flex: 1;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(50px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

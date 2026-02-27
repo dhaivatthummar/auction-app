@@ -1,0 +1,130 @@
+.team-column {
+  background: #16213e;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  height: fit-content;
+}
+
+.team-header {
+  margin-bottom: 20px;
+}
+
+.team-header h2 {
+  font-size: 24px;
+  margin-bottom: 16px;
+  color: #667eea;
+}
+
+.team-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.stat {
+  background: #1a1a2e;
+  padding: 12px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 12px;
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #28a745;
+}
+
+.stat-value.low {
+  color: #dc3545;
+  animation: pulse 1s infinite;
+}
+
+.stat-value.warning {
+  color: #ffc107;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.team-players {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-card {
+  background: #1a1a2e;
+  padding: 12px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: transform 0.2s ease;
+}
+
+.player-card:hover {
+  transform: translateX(4px);
+}
+
+.player-card.captain {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: 2px solid #ffd700;
+}
+
+.captain-badge {
+  background: #ffd700;
+  color: #000;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.player-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-name {
+  font-weight: 600;
+}
+
+.player-gender {
+  font-size: 18px;
+}
+
+.player-price {
+  color: #28a745;
+  font-weight: 700;
+}
+
+.empty-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.empty-slot {
+  background: #0f1419;
+  padding: 12px;
+  border-radius: 8px;
+  text-align: center;
+  opacity: 0.5;
+  border: 2px dashed #667eea;
+}
