@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import './LandingPage.css';
+import { CONFIG } from '../config';
 
-const LandingPage = ({ onManagerLogin, onPublicView }) => {
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
+const LandingPage = ({ onManagerLogin, onPublicView, autoOpenLogin = false }) => {
+  const [showPasswordModal, setShowPasswordModal] = useState(autoOpenLogin);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
@@ -23,8 +24,8 @@ const LandingPage = ({ onManagerLogin, onPublicView }) => {
   return (
     <div className="landing-page">
       <div className="landing-content">
-        <h1 className="landing-title">🏆 Ciphernutz Premier League</h1>
-        <p className="landing-subtitle">CPL 2026 - Player Auction Management</p>
+        <h1 className="landing-title">🏆 {CONFIG.LEAGUE_NAME}</h1>
+        <p className="landing-subtitle">{CONFIG.LEAGUE_SHORT} - Player Auction Management</p>
         
         <div className="landing-buttons">
           <button className="btn btn-manager" onClick={handleManagerClick}>

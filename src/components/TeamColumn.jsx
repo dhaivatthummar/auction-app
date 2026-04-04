@@ -11,7 +11,6 @@ const TeamColumn = ({ team }) => {
   
   const totalSpent = teamPlayers.reduce((sum, p) => sum + (p.soldPrice || 0), 0);
   const remainingSlots = constants.MAX_PLAYERS - team.playerCount;
-  const femaleWarning = team.femaleCount < constants.MIN_FEMALE;
 
   return (
     <div className="team-column">
@@ -29,12 +28,6 @@ const TeamColumn = ({ team }) => {
             <span className="stat-value">{team.playerCount}/{constants.MAX_PLAYERS}</span>
           </div>
           <div className="stat">
-            <span className="stat-label">Female</span>
-            <span className={`stat-value ${femaleWarning ? 'warning' : ''}`}>
-              {team.femaleCount}/{constants.MIN_FEMALE}
-            </span>
-          </div>
-          <div className="stat">
             <span className="stat-label">Spent</span>
             <span className="stat-value">₹{totalSpent.toLocaleString()}</span>
           </div>
@@ -49,20 +42,21 @@ const TeamColumn = ({ team }) => {
               <span className="player-name">
                 ⭐ {captain.name}
               </span>
-              <span className="player-gender">{captain.gender === 'female' ? '♀' : '♂'}</span>
             </div>
             <span className="captain-badge">CAPTAIN</span>
           </div>
         )}
 
-        {/* Other players with prices */}
+        {/* Other players */}
         {otherPlayers.map(player => (
-          <div key={player.id} className="player-card">
+          <div key={player.id} className={`player-card ${player.isPreSelected ? 'icon-player' : ''}`}>
             <div className="player-info">
-              <span className="player-name">{player.name}</span>
-              <span className="player-gender">{player.gender === 'female' ? '♀' : '♂'}</span>
+              <span className="player-name">{player.isPreSelected ? '🌟 ' : ''}{player.name}</span>
             </div>
-            <span className="player-price">₹{(player.soldPrice || 0).toLocaleString()}</span>
+            {player.isPreSelected
+              ? <span className="icon-badge">ICON</span>
+              : <span className="player-price">₹{(player.soldPrice || 0).toLocaleString()}</span>
+            }
           </div>
         ))}
         

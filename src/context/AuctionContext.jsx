@@ -7,9 +7,11 @@ import {
   updateAuctionState,
   updatePlayer,
   sellPlayerBatch,
-  resetAllData as firestoreResetAllData,
+  resetAuctionBids as firestoreResetAuctionBids,
   setSetupComplete as firestoreSetSetupComplete
 } from '../firebase/firestoreService';
+import { db } from '../firebase/firebaseConfig';
+import { getDoc, updateDoc, doc } from 'firebase/firestore';import { CONFIG } from '../config';
 
 const AuctionContext = createContext();
 
@@ -19,21 +21,7 @@ export const useAuction = () => {
   return context;
 };
 
-const INITIAL_BUDGET = 300000;
-const BASE_PRICE = 10000;
-const PRESELECTED_PRICE = 100000;
-const MIN_PLAYERS = 8;
-const MAX_PLAYERS = 10;
-const MIN_FEMALE = 2;
-
-// Dynamic bid increment calculation
-const getBidIncrement = (currentBid) => {
-  if (currentBid < 30000) {
-    return 2000; // ₹2,000 increment for bids below ₹30,000
-  } else {
-    return 5000; // ₹5,000 increment for bids ₹30,000 and above
-  }
-};
+const { INITIAL_BUDGET, BASE_PRICE, PRESELECTED_PRICE, MIN_PLAYERS, MAX_PLAYERS, BID_INCREMENT } = CONFIG;
 
 export const AuctionProvider = ({ children }) => {
   const { teams, players, auctionState, setupComplete, loading, error } = useRealtimeAuction();
@@ -62,24 +50,47 @@ export const AuctionProvider = ({ children }) => {
     }
   };
 
-  const addPlayer = async (name, gender, basePrice = BASE_PRICE, teamId = null, isCaptain = false, isPreSelected = false) => {
+  const addPlayer = async (name, gender, basePrice = BASE_PRICE, teamId = null, isCaptain = false, isPreSelected = false, posterUrl = '') => {
     try {
-      const soldPrice = isCaptain ? 0 : (isPreSelected ? PRESELECTED_PRICE : 0);
+      const soldPrice = isCaptain || isPreSelected ? 0 : 0; // captains & icons are free
       const playerData = {
         name,
-        gender: gender.toLowerCase(), // Ensure lowercase for Firestore
+        gender: gender.toLowerCase(),
         basePrice,
         soldPrice,
         teamId,
         status: teamId ? 'sold' : 'unsold',
         isCaptain,
-        isPreSelected
+        isPreSelected,
+        posterUrl
       };
       
       const playerId = await firestoreCreatePlayer(playerData);
       return { id: playerId, ...playerData };
     } catch (error) {
       console.error('Error adding player:', error);
+      throw error;
+    }
+  };
+
+  const assignPlayerRole = async (playerId, teamId, role) => {
+    try {
+      await updatePlayer(playerId, {
+        teamId,
+        status: 'sold',
+        soldPrice: 0,
+        isCaptain: role === 'captain',
+        isPreSelected: role === 'icon',
+      });
+
+      const teamRef = doc(db, 'teams', teamId);
+      const teamSnap = await getDoc(teamRef);
+      const teamData = teamSnap.data();
+      await updateDoc(teamRef, {
+        playerCount: teamData.playerCount + 1,
+      });
+    } catch (error) {
+      console.error('Error assigning player role:', error);
       throw error;
     }
   };
@@ -92,9 +103,10 @@ export const AuctionProvider = ({ children }) => {
       const randomPlayer = unsoldPlayers[Math.floor(Math.random() * unsoldPlayers.length)];
       
       // Update auction state in Firestore
+      // currentBid starts at 0 — first bid must be at least basePrice
       await updateAuctionState({
         currentPlayerId: randomPlayer.id,
-        currentBid: randomPlayer.basePrice,
+        currentBid: 0,
         leadingTeamId: null,
         status: 'bidding'
       });
@@ -113,9 +125,13 @@ export const AuctionProvider = ({ children }) => {
       return { valid: false, error: 'Team not found' };
     }
 
-    const minIncrement = getBidIncrement(currentBid);
-    if (bidAmount < currentBid + minIncrement) {
-      return { valid: false, error: `Bid must be at least ₹${minIncrement.toLocaleString()} higher (minimum: ₹${(currentBid + minIncrement).toLocaleString()})` };
+    // First bid must be at least base price; subsequent bids must increment
+    if (currentBid === 0) {
+      if (bidAmount < currentPlayer.basePrice) {
+        return { valid: false, error: `First bid must be at least base price ₹${currentPlayer.basePrice.toLocaleString()}` };
+      }
+    } else if (bidAmount < currentBid + BID_INCREMENT) {
+      return { valid: false, error: `Bid must be at least ₹${BID_INCREMENT.toLocaleString()} higher (minimum: ₹${(currentBid + BID_INCREMENT).toLocaleString()})` };
     }
 
     if (bidAmount > team.budget) {
@@ -135,17 +151,6 @@ export const AuctionProvider = ({ children }) => {
 
     if (currentPlayerCount >= MAX_PLAYERS) {
       return { valid: false, error: 'Team already has maximum players' };
-    }
-
-    // Female player rule
-    if (currentPlayer && currentPlayer.gender === 'male') {
-      const remainingSlots = MAX_PLAYERS - currentPlayerCount - 1;
-      if (team.femaleCount < MIN_FEMALE && remainingSlots < (MIN_FEMALE - team.femaleCount)) {
-        return {
-          valid: false,
-          error: `Team needs ${MIN_FEMALE - team.femaleCount} more female players. Cannot bid on male player.`
-        };
-      }
     }
 
     return { valid: true };
@@ -176,11 +181,12 @@ export const AuctionProvider = ({ children }) => {
     }
 
     try {
-      // Update player status to 'unsold' (keep it unsold for second round)
+      // Update player status to 'unsold' and mark as auctioned once
       await updatePlayer(currentPlayer.id, {
         status: 'unsold',
         teamId: null,
-        soldPrice: 0
+        soldPrice: 0,
+        auctionedOnce: true
       });
 
       // Reset auction state
@@ -221,7 +227,7 @@ export const AuctionProvider = ({ children }) => {
       }
 
       // Use batch write for atomicity
-      await sellPlayerBatch(currentPlayer.id, teamId, currentBid, currentPlayer.gender);
+      await sellPlayerBatch(currentPlayer.id, teamId, currentBid);
 
       // Add to history
       setAuctionHistory(prev => [...prev, {
@@ -243,24 +249,17 @@ export const AuctionProvider = ({ children }) => {
 
   const resetAuction = async () => {
     const confirmed = window.confirm(
-      '⚠️ Are you sure you want to DELETE ALL auction data?\n\nThis will permanently remove:\n- All teams\n- All players\n- All auction history\n\nThis action CANNOT be undone!'
+      '⚠️ Reset all bids and auction progress?\n\nThis will:\n- Restore all team budgets\n- Return all auctioned players to the pool\n- Clear current auction state\n\nTeams and players will NOT be deleted.'
     );
-    
     if (!confirmed) return;
-    
-    const doubleConfirm = window.confirm(
-      '🚨 FINAL WARNING 🚨\n\nYou are about to permanently delete ALL CPL 2026 data.\n\nClick OK to proceed with deletion.\nClick Cancel to keep your data.'
-    );
-    
-    if (!doubleConfirm) return;
 
     try {
-      await firestoreResetAllData();
+      await firestoreResetAuctionBids();
       setAuctionHistory([]);
-      alert('✅ All CPL 2026 data has been reset successfully.');
+      alert('✅ Auction reset. All bids cleared, players returned to pool.');
     } catch (error) {
       console.error('Error resetting auction:', error);
-      alert('❌ Error resetting data: ' + error.message);
+      alert('❌ Error resetting: ' + error.message);
     }
   };
 
@@ -288,13 +287,14 @@ export const AuctionProvider = ({ children }) => {
     setSetupComplete,
     createTeam,
     addPlayer,
+    assignPlayerRole,
     pickRandomPlayer,
     placeBid,
     sellPlayer,
     markPlayerUnsold,
     resetAuction,
-    getBidIncrement,
-    constants: { INITIAL_BUDGET, BASE_PRICE, PRESELECTED_PRICE, MIN_PLAYERS, MAX_PLAYERS, MIN_FEMALE }
+    BID_INCREMENT,
+    constants: { INITIAL_BUDGET, BASE_PRICE, PRESELECTED_PRICE, MIN_PLAYERS, MAX_PLAYERS }
   };
 
   return <AuctionContext.Provider value={value}>{children}</AuctionContext.Provider>;

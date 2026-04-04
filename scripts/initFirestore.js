@@ -1,5 +1,19 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { readFileSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+// Manually load .env since Node doesn't do it automatically
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const envPath = resolve(__dirname, '../.env');
+const envVars = readFileSync(envPath, 'utf-8');
+envVars.split('\n').forEach(line => {
+  const [key, ...rest] = line.split('=');
+  if (key && !key.startsWith('#') && rest.length) {
+    process.env[key.trim()] = rest.join('=').trim();
+  }
+});
 
 // Firebase configuration from environment variables
 const firebaseConfig = {

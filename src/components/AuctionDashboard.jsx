@@ -4,6 +4,8 @@ import SetupWizard from './SetupWizard';
 import TeamColumn from './TeamColumn';
 import BiddingModal from './BiddingModal';
 import Toast from './Toast';
+import CountdownScreen from './CountdownScreen';
+import { CONFIG } from '../config';
 import './AuctionDashboard.css';
 
 const AuctionDashboard = ({ isManager, onLogout }) => {
@@ -26,8 +28,16 @@ const AuctionDashboard = ({ isManager, onLogout }) => {
   const [picking, setPicking] = useState(false);
   const [showAddPlayer, setShowAddPlayer] = useState(false);
   const [newPlayerName, setNewPlayerName] = useState('');
-  const [newPlayerGender, setNewPlayerGender] = useState('Male');
+  const [newPlayerPoster, setNewPlayerPoster] = useState('');
   const [addingPlayer, setAddingPlayer] = useState(false);
+
+  const handlePosterChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => setNewPlayerPoster(ev.target.result);
+    reader.readAsDataURL(file);
+  };
 
   if (loading) {
     return (
@@ -39,13 +49,7 @@ const AuctionDashboard = ({ isManager, onLogout }) => {
   }
 
   if (!setupComplete) {
-    return isManager ? <SetupWizard /> : (
-      <div className="setup-message">
-        <h2>Auction setup in progress...</h2>
-        <p>Please wait for the manager to complete setup.</p>
-        <button className="btn btn-secondary" onClick={onLogout}>Back to Home</button>
-      </div>
-    );
+    return isManager ? <SetupWizard /> : <CountdownScreen />;
   }
 
   const handlePickPlayer = async () => {
@@ -71,9 +75,9 @@ const AuctionDashboard = ({ isManager, onLogout }) => {
 
     setAddingPlayer(true);
     try {
-      await addPlayer(newPlayerName.trim(), newPlayerGender, constants.BASE_PRICE, null, false, false);
+      await addPlayer(newPlayerName.trim(), 'male', constants.BASE_PRICE, null, false, false, newPlayerPoster);
       setNewPlayerName('');
-      setNewPlayerGender('Male');
+      setNewPlayerPoster('');
       setShowAddPlayer(false);
       alert(`✅ ${newPlayerName} added successfully!`);
     } catch (error) {
@@ -84,11 +88,11 @@ const AuctionDashboard = ({ isManager, onLogout }) => {
   };
 
   const exportCSV = () => {
-    let csv = 'Team,Player,Gender,Price\n';
+    let csv = 'Team,Player,Price\n';
     teams.forEach(team => {
       const teamPlayers = players.filter(p => p.teamId === team.id);
       teamPlayers.forEach(player => {
-        csv += `${team.name},${player.name},${player.gender},${player.soldPrice}\n`;
+        csv += `${team.name},${player.name},${player.soldPrice}\n`;
       });
     });
     
@@ -107,7 +111,7 @@ const AuctionDashboard = ({ isManager, onLogout }) => {
     <div className="auction-dashboard">
       <header className="dashboard-header">
         <div className="header-left">
-          <h1>🏆 CPL 2026 - Auction Dashboard</h1>
+          <h1>🏆 {CONFIG.LEAGUE_SHORT} - Auction Dashboard</h1>
           <span className="mode-badge">{isManager ? '🔐 Manager' : '👀 Public View'}</span>
         </div>
         <div className="header-right">
@@ -130,7 +134,7 @@ const AuctionDashboard = ({ isManager, onLogout }) => {
                 📥 Export CSV
               </button>
               <button className="btn btn-danger" onClick={resetAuction}>
-                🗑️ Reset All Data
+                🔄 Reset Bids
               </button>
             </>
           )}
@@ -185,14 +189,11 @@ const AuctionDashboard = ({ isManager, onLogout }) => {
                 className="input"
                 autoFocus
               />
-              <select 
-                value={newPlayerGender} 
-                onChange={(e) => setNewPlayerGender(e.target.value)}
-                className="input"
-              >
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-              </select>
+              <label className="poster-label">
+                Player Poster (optional)
+                <input type="file" accept="image/*" onChange={handlePosterChange} className="poster-input" />
+              </label>
+              {newPlayerPoster && <img src={newPlayerPoster} alt="preview" className="poster-preview" />}
               <div className="modal-buttons">
                 <button type="submit" className="btn btn-primary" disabled={addingPlayer}>
                   {addingPlayer ? 'Adding...' : 'Add Player'}

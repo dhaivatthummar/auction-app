@@ -11,58 +11,20 @@ const BiddingModal = ({ isManager }) => {
     placeBid, 
     sellPlayer,
     markPlayerUnsold,
-    getBidIncrement,
-    auctionState
+    BID_INCREMENT,
   } = useAuction();
 
-  const [selectedTeam, setSelectedTeam] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   if (!currentPlayer) return null;
 
-  const minIncrement = getBidIncrement(currentBid);
-  const nextBidAmount = currentBid + minIncrement;
+  const nextBidAmount = currentBid === 0 ? currentPlayer.basePrice : currentBid + BID_INCREMENT;
+  const leadingTeamName = leadingTeam ? teams.find(t => t.id === leadingTeam)?.name : null;
 
-  const handleIncrementBid = async () => {
-    if (!selectedTeam) {
-      setError('Please select a team first');
-      return;
-    }
-
+  const handleTeamBid = async (teamId) => {
     setLoading(true);
-    const result = await placeBid(selectedTeam, nextBidAmount);
-    
-    if (result.success) {
-      setError('');
-    } else {
-      setError(result.error);
-    }
-    setLoading(false);
-  };
-
-  const handleDecrementBid = async () => {
-    if (!selectedTeam) {
-      setError('Please select a team first');
-      return;
-    }
-
-    if (currentBid <= currentPlayer.basePrice) {
-      setError('Cannot go below base price');
-      return;
-    }
-
-    const prevIncrement = getBidIncrement(currentBid - minIncrement);
-    const decrementedBid = currentBid - prevIncrement;
-    
-    if (decrementedBid < currentPlayer.basePrice) {
-      setError('Cannot go below base price');
-      return;
-    }
-
-    setLoading(true);
-    const result = await placeBid(selectedTeam, decrementedBid);
-    
+    const result = await placeBid(teamId, nextBidAmount);
     if (result.success) {
       setError('');
     } else {
@@ -76,14 +38,11 @@ const BiddingModal = ({ isManager }) => {
       setError('No bids placed yet');
       return;
     }
-
     setLoading(true);
     const result = await sellPlayer(leadingTeam);
     if (result.success) {
-      // Confetti effect
       createConfetti();
       setError('');
-      setSelectedTeam('');
     } else {
       setError(result.error);
     }
@@ -91,15 +50,10 @@ const BiddingModal = ({ isManager }) => {
   };
 
   const handleMarkUnsold = async () => {
-    if (window.confirm('Mark this player as UNSOLD? The player will be available for the next round.')) {
+    if (window.confirm('Mark this player as UNSOLD?')) {
       setLoading(true);
       const result = await markPlayerUnsold();
-      if (result.success) {
-        setError('');
-        setSelectedTeam('');
-      } else {
-        setError(result.error);
-      }
+      if (!result.success) setError(result.error);
       setLoading(false);
     }
   };
@@ -117,22 +71,23 @@ const BiddingModal = ({ isManager }) => {
     }
   };
 
-  const leadingTeamName = leadingTeam ? teams.find(t => t.id === leadingTeam)?.name : 'None';
-  const canDecrement = currentBid > currentPlayer.basePrice;
-
   return (
     <div className="modal-overlay">
       <div className="bidding-modal">
+
         <div className="modal-header">
-          <h2>🎯 Current Player - Live Auction</h2>
+          <h2>🎯 Live Auction</h2>
           <div className="live-indicator">
             <span className="live-dot"></span>
             <span className="live-text">LIVE</span>
           </div>
-          {/* No close button - modal cannot be closed manually */}
         </div>
 
+        {/* Player info */}
         <div className="player-details">
+          {currentPlayer.posterUrl && (
+            <img src={currentPlayer.posterUrl} alt={currentPlayer.name} className="player-poster" />
+          )}
           <h3>{currentPlayer.name}</h3>
           <div className="player-meta">
             <span className="gender-badge">{currentPlayer.gender === 'female' ? 'Female' : 'Male'}</span>
@@ -140,82 +95,61 @@ const BiddingModal = ({ isManager }) => {
           </div>
         </div>
 
+        {/* Current bid status */}
         <div className="current-bid">
           <div className="bid-display">
             <span className="bid-label">Current Bid</span>
-            <span className="bid-amount">₹{currentBid.toLocaleString()}</span>
+            <span className="bid-amount">
+              {currentBid === 0 ? '—' : `₹${currentBid.toLocaleString()}`}
+            </span>
           </div>
           <div className="leading-team">
             <span className="leading-label">Leading Team</span>
-            <span className="leading-name">{leadingTeamName}</span>
+            <span className="leading-name">{leadingTeamName ?? 'None'}</span>
           </div>
+        </div>
+
+        {/* Next bid amount */}
+        <div className="next-bid-banner">
+          <span className="next-bid-label">Next Bid</span>
+          <span className="next-bid-value">₹{nextBidAmount.toLocaleString()}</span>
+          <span className="increment-hint">{currentBid === 0 ? 'Base Price' : `+₹${BID_INCREMENT.toLocaleString()}`}</span>
         </div>
 
         {isManager && (
           <>
-            <div className="bid-form">
-              <select 
-                value={selectedTeam} 
-                onChange={(e) => {
-                  setSelectedTeam(e.target.value);
-                  setError('');
-                }}
-                className="input"
-              >
-                <option value="">Select Team</option>
-                {teams.map(team => (
-                  <option key={team.id} value={team.id}>
-                    {team.name} (₹{team.budget.toLocaleString()})
-                  </option>
-                ))}
-              </select>
-
-              <div className="bid-controls">
-                <button 
-                  type="button"
-                  className="btn btn-decrement"
-                  onClick={handleDecrementBid}
-                  disabled={!selectedTeam || !canDecrement || loading}
-                  title="Decrease bid"
+            {/* One-tap team bid buttons */}
+            <div className="team-bid-grid">
+              {teams.map(team => (
+                <button
+                  key={team.id}
+                  className={`team-bid-btn ${leadingTeam === team.id ? 'leading' : ''}`}
+                  onClick={() => handleTeamBid(team.id)}
+                  disabled={loading}
                 >
-                  ➖ Decrease
+                  <span className="team-bid-name">{team.name}</span>
+                  <span className="team-bid-budget">₹{team.budget.toLocaleString()}</span>
                 </button>
-
-                <div className="bid-amount-display">
-                  <span className="next-bid-label">Next Bid</span>
-                  <span className="next-bid-value">₹{nextBidAmount.toLocaleString()}</span>
-                  <span className="increment-hint">+₹{minIncrement.toLocaleString()}</span>
-                </div>
-
-                <button 
-                  type="button"
-                  className="btn btn-increment"
-                  onClick={handleIncrementBid}
-                  disabled={!selectedTeam || loading}
-                  title="Increase bid"
-                >
-                  ➕ Increase
-                </button>
-              </div>
+              ))}
             </div>
 
             {error && <p className="error-message">{error}</p>}
 
+            {/* SOLD / UNSOLD actions */}
             <div className="modal-actions">
-              <button 
-                className="btn btn-success btn-large" 
+              <button
+                className="btn btn-success btn-large"
                 onClick={handleSell}
                 disabled={!leadingTeam || loading}
               >
-                {loading ? '🔄 Selling...' : `🔨 SOLD to ${leadingTeamName}`}
+                {loading ? '🔄...' : `🔨 SOLD${leadingTeamName ? ` → ${leadingTeamName}` : ''}`}
               </button>
-              
-              <button 
-                className="btn btn-warning btn-large" 
+              <button
+                className="btn btn-warning btn-large"
                 onClick={handleMarkUnsold}
                 disabled={loading}
               >
-                {loading ? '🔄 Marking...' : '❌ Mark as UNSOLD'}
+                {loading ? '🔄...' : '❌ UNSOLD'}
               </button>
             </div>
           </>
@@ -224,9 +158,10 @@ const BiddingModal = ({ isManager }) => {
         {!isManager && (
           <div className="public-view-message">
             <p>👀 Watching live auction in progress...</p>
-            <p className="public-hint">Only the auction manager can place bids and sell players</p>
+            <p className="public-hint">Only the auction manager can place bids</p>
           </div>
         )}
+
       </div>
     </div>
   );

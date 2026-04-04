@@ -5,7 +5,6 @@ import {
   getDoc,
   getDocs, 
   updateDoc, 
-  deleteDoc,
   query,
   where,
   onSnapshot,
@@ -13,11 +12,9 @@ import {
   serverTimestamp 
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
+import { CONFIG } from '../config';
 
-// Constants
-const INITIAL_BUDGET = 300000;
-const BASE_PRICE = 10000;
-const PRESELECTED_PRICE = 100000;
+const { INITIAL_BUDGET, BASE_PRICE, PRESELECTED_PRICE } = CONFIG;
 
 // ============================================
 // TEAMS
@@ -30,7 +27,6 @@ export const createTeam = async (name, logo = '') => {
       logo,
       budget: INITIAL_BUDGET,
       playerCount: 0,
-      femaleCount: 0,
       createdAt: serverTimestamp()
     });
     return docRef.id;
@@ -88,6 +84,7 @@ export const createPlayer = async (playerData) => {
   try {
     const docRef = await addDoc(collection(db, 'players'), {
       ...playerData,
+      auctionedOnce: false,
       createdAt: serverTimestamp()
     });
     
@@ -99,7 +96,6 @@ export const createPlayer = async (playerData) => {
       
       await updateDoc(teamRef, {
         playerCount: teamData.playerCount + 1,
-        femaleCount: teamData.femaleCount + (playerData.gender === 'female' ? 1 : 0),
         budget: teamData.budget - (playerData.soldPrice || 0)
       });
     }
@@ -126,12 +122,25 @@ export const getPlayers = async () => {
 
 export const getUnsoldPlayers = async () => {
   try {
-    const q = query(collection(db, 'players'), where('status', '==', 'unsold'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
+    // First try to get players that have never been auctioned yet
+    const freshQ = query(
+      collection(db, 'players'),
+      where('status', '==', 'unsold'),
+      where('auctionedOnce', '==', false)
+    );
+    const freshSnap = await getDocs(freshQ);
+    if (!freshSnap.empty) {
+      return freshSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    }
+
+    // All fresh players done — now pick from previously unsold pool
+    const unsoldQ = query(
+      collection(db, 'players'),
+      where('status', '==', 'unsold'),
+      where('auctionedOnce', '==', true)
+    );
+    const unsoldSnap = await getDocs(unsoldQ);
+    return unsoldSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   } catch (error) {
     console.error('Error getting unsold players:', error);
     throw error;
@@ -232,7 +241,7 @@ export const subscribeToAuction = (callback) => {
 // BATCH OPERATIONS
 // ============================================
 
-export const sellPlayerBatch = async (playerId, teamId, price, playerGender) => {
+export const sellPlayerBatch = async (playerId, teamId, price) => {
   try {
     const batch = writeBatch(db);
 
@@ -252,8 +261,7 @@ export const sellPlayerBatch = async (playerId, teamId, price, playerGender) => 
     // 3. Update team
     batch.update(teamRef, {
       budget: teamData.budget - price,
-      playerCount: teamData.playerCount + 1,
-      femaleCount: teamData.femaleCount + (playerGender === 'female' ? 1 : 0)
+      playerCount: teamData.playerCount + 1
     });
 
     // 4. Reset auction state
@@ -275,23 +283,47 @@ export const sellPlayerBatch = async (playerId, teamId, price, playerGender) => 
   }
 };
 
-export const resetAllData = async () => {
+export const resetAuctionBids = async () => {
   try {
-    // Get all documents
-    const teamsSnap = await getDocs(collection(db, 'teams'));
-    const playersSnap = await getDocs(collection(db, 'players'));
-
-    // Create batch
     const batch = writeBatch(db);
 
-    // Delete all teams
-    teamsSnap.forEach((docSnapshot) => {
-      batch.delete(docSnapshot.ref);
+    // Get all players and teams
+    const playersSnap = await getDocs(collection(db, 'players'));
+    const teamsSnap = await getDocs(collection(db, 'teams'));
+
+    // Reset sold auction players (not captains, not preselected) back to unsold
+    playersSnap.forEach((docSnapshot) => {
+      const p = docSnapshot.data();
+      if (!p.isCaptain && !p.isPreSelected) {
+        batch.update(docSnapshot.ref, {
+          status: 'unsold',
+          teamId: null,
+          soldPrice: 0,
+          auctionedOnce: false
+        });
+      }
     });
 
-    // Delete all players
-    playersSnap.forEach((docSnapshot) => {
-      batch.delete(docSnapshot.ref);
+    // Recalculate each team's budget/counts based on captains + preselected only
+    teamsSnap.forEach((teamDoc) => {
+      const teamId = teamDoc.id;
+
+      // Count captains and preselected for this team
+      let playerCount = 0;
+      let spentBudget = 0;
+
+      playersSnap.forEach((pDoc) => {
+        const p = pDoc.data();
+        if (p.teamId === teamId && (p.isCaptain || p.isPreSelected)) {
+          playerCount++;
+          spentBudget += p.soldPrice || 0;
+        }
+      });
+
+      batch.update(teamDoc.ref, {
+        budget: CONFIG.INITIAL_BUDGET - spentBudget,
+        playerCount
+      });
     });
 
     // Reset auction state
@@ -304,13 +336,35 @@ export const resetAllData = async () => {
       updatedAt: serverTimestamp()
     });
 
-    // Reset setup flag
-    const setupRef = doc(db, 'config', 'setup');
-    batch.update(setupRef, {
-      setupComplete: false
+    await batch.commit();
+    console.log('✅ Auction bids reset successfully');
+  } catch (error) {
+    console.error('Error resetting auction bids:', error);
+    throw error;
+  }
+};
+
+export const resetAllData = async () => {
+  try {
+    const teamsSnap = await getDocs(collection(db, 'teams'));
+    const playersSnap = await getDocs(collection(db, 'players'));
+    const batch = writeBatch(db);
+
+    teamsSnap.forEach((docSnapshot) => { batch.delete(docSnapshot.ref); });
+    playersSnap.forEach((docSnapshot) => { batch.delete(docSnapshot.ref); });
+
+    const auctionRef = doc(db, 'auction', 'current');
+    batch.update(auctionRef, {
+      currentPlayerId: null,
+      currentBid: 0,
+      leadingTeamId: null,
+      status: 'idle',
+      updatedAt: serverTimestamp()
     });
 
-    // Commit all changes
+    const setupRef = doc(db, 'config', 'setup');
+    batch.update(setupRef, { setupComplete: false });
+
     await batch.commit();
     console.log('✅ All CPL 2026 data reset successfully');
   } catch (error) {

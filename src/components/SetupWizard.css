@@ -112,3 +112,66 @@
     font-size: 12px;
   }
 }
+
+.poster-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.poster-input {
+  padding: 8px;
+  background: #1a1a2e;
+  border: 1px dashed #667eea;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+}
+
+.poster-preview {
+  width: 80px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 2px solid #667eea;
+}
+
+.step-hint {
+  font-size: 13px;
+  opacity: 0.6;
+  margin: -12px 0 16px;
+}
+
+.gender-tag {
+  font-size: 16px;
+  margin-left: 4px;
+}
+
+.team-tag {
+  margin-left: auto;
+  font-size: 12px;
+  background: #667eea33;
+  color: #667eea;
+  padding: 2px 10px;
+  border-radius: 10px;
+}
+
+.player-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pool-summary {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: rgba(40, 167, 69, 0.1);
+  border: 1px solid rgba(40, 167, 69, 0.3);
+  border-radius: 8px;
+  font-size: 14px;
+  color: #28a745;
+  text-align: center;
+}

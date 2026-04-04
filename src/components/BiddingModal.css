@@ -79,6 +79,18 @@
   border-radius: 12px;
 }
 
+.player-poster {
+  width: 160px;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  border: 3px solid #667eea;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .player-details h3 {
   font-size: 32px;
   margin-bottom: 16px;
@@ -245,7 +257,91 @@
   font-weight: 600;
 }
 
-.modal-actions {
+/* Next bid banner */
+.next-bid-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #1a1a2e;
+  border: 2px solid #28a745;
+  border-radius: 12px;
+  padding: 14px 20px;
+  margin-bottom: 20px;
+}
+
+.next-bid-banner .next-bid-label {
+  font-size: 13px;
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.next-bid-banner .next-bid-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #28a745;
+  line-height: 1;
+}
+
+.next-bid-banner .increment-hint {
+  font-size: 13px;
+  color: #28a745;
+  opacity: 0.8;
+  font-weight: 600;
+}
+
+/* One-tap team bid buttons */
+.team-bid-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.team-bid-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px 10px;
+  background: #1a1a2e;
+  border: 2px solid #334;
+  border-radius: 12px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.team-bid-btn:hover:not(:disabled) {
+  border-color: #667eea;
+  background: #1e2a4a;
+  transform: translateY(-2px);
+}
+
+.team-bid-btn.leading {
+  border-color: #28a745;
+  background: rgba(40, 167, 69, 0.15);
+}
+
+.team-bid-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.team-bid-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.team-bid-budget {
+  font-size: 12px;
+  opacity: 0.7;
+  color: #28a745;
+}
   display: flex;
   gap: 12px;
   justify-content: center;
